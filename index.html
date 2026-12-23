@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Midnight Garden — A Garden Full of Wishes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --midnight-deep: #070e1d;
+      --midnight: #0b152a;
+      --deep-blue: #102342;
+      --deep-blue-light: #163059;
+      --baby-blue: #89c2e8;
+      --baby-blue-soft: #a7d5f2;
+      --ice-blue: #d6efff;
+      --ice-white: #eaf6ff;
+      --gold: #e5c990;
+      --gold-light: #f5e1b8;
+      --gold-deep: #d4af6a;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #163059 0%, #0b152a 48%, #070e1d 100%);
+      color: var(--ice-white);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .font-serif-garden {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    /* Ambient Canvas Layer */
+    #garden-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Soft Radial Glow Overlay for transitions & blooms */
+    #gold-wash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background: radial-gradient(circle at 50% 55%, rgba(245, 225, 184, 0.28) 0%, rgba(229, 201, 144, 0.08) 38%, rgba(7, 14, 29, 0) 72%);
+      opacity: 0;
+      transition: opacity 1.4s ease;
+    }
+
+    #gold-wash.active {
+      opacity: 1;
+    }
+
+    #gold-wash.finale {
+      opacity: 0.9;
+      background: radial-gradient(circle at 50% 45%, rgba(245, 225, 184, 0.24) 0%, rgba(137, 194, 232, 0.12) 45%, rgba(7, 14, 29, 0) 78%);
+    }
+
+    /* Glowing Crescent/Full Moon */
+    .moon-container {
+      position: fixed;
+      top: 5vh;
+      right: 12vw;
+      z-index: 2;
+      pointer-events: none;
+      transition: transform 2.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 1.4s ease;
+    }
+
+    .moon {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #eaf6ff 0%, #f5e1b8 62%, #d4af6a 100%);
+      box-shadow:
+        0 0 32px rgba(245, 225, 184, 0.48),
+        0 0 90px rgba(167, 213, 242, 0.25);
+      position: relative;
+    }
+
+    .moon::after {
+      content: '';
+      position: absolute;
+      inset: -24px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(245, 225, 184, 0.18) 0%, rgba(137, 194, 232, 0.05) 50%, transparent 72%);
+      animation: moonBreathe 6s ease-in-out infinite;
+    }
+
+    @keyframes moonBreathe {
+      0%, 100% { transform: scale(1); opacity: 0.75; }
+      50% { transform: scale(1.16); opacity: 1; }
+    }
+
+    /* Scene Manager */
+    .scene {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      overflow-y: auto;
+      overflow-x: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.04) translateY(16px);
+      transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1), transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(229, 201, 144, 0.25) transparent;
+    }
+
+    .scene.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1) translateY(0);
+    }
+
+    .scene.exiting-zoom {
+      opacity: 0;
+      transform: scale(1.22);
+      pointer-events: none;
+    }
+
+    /* Soft Glass Pill Buttons (No boxy cards) */
+    .btn-garden {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.85rem 2rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(229, 201, 144, 0.5);
+      background: linear-gradient(135deg, rgba(22, 48, 89, 0.65), rgba(11, 21, 42, 0.78));
+      color: var(--gold-light);
+      font-size: 0.8rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+      transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 0 24px rgba(229, 201, 144, 0.14), inset 0 1px 0 rgba(234, 246, 255, 0.15);
+    }
+
+    .btn-garden:hover,
+    .btn-garden:focus-visible {
+      outline: none;
+      transform: translateY(-2px) scale(1.03);
+      border-color: var(--gold-light);
+      box-shadow: 0 0 34px rgba(245, 225, 184, 0.42), 0 8px 24px rgba(7, 14, 29, 0.45);
+      color: #ffffff;
+    }
+
+    .btn-garden.glowing {
+      background: linear-gradient(135deg, rgba(229, 201, 144, 0.38), rgba(137, 194, 232, 0.28));
+      border-color: var(--gold-light);
+      box-shadow: 0 0 48px rgba(245, 225, 184, 0.72), 0 0 90px rgba(167, 213, 242, 0.35);
+      transform: scale(1.07);
+    }
+
+    .btn-subtle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.65rem 1.35rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(167, 213, 242, 0.32);
+      background: rgba(16, 35, 66, 0.48);
+      color: var(--ice-blue);
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      backdrop-filter: blur(6px);
+      cursor: pointer;
+      transition: all 0.35s ease;
+    }
+
+    .btn-subtle:hover {
+      border-color: var(--gold);
+      color: var(--gold-light);
+      background: rgba(22, 48, 89, 0.72);
+      box-shadow: 0 0 18px rgba(229, 201, 144, 0.25);
+    }
+
+    /* Staggered Text Fade */
+    .fade-line {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 1.4s ease, transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .fade-line.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Swaying Garden Horizon SVG */
+    .horizon-flowers {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 22vh;
+      pointer-events: none;
+      z-index: 3;
+      opacity: 0.55;
+      transition: opacity 1.2s ease, transform 1.6s ease;
+    }
+
+    /* Interactive SVG Flowers */
+    .flower-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      user-select: none;
+    }
+
+    .flower-svg {
+      width: 170px;
+      height: 210px;
+      overflow: visible;
+      filter: drop-shadow(0 12px 24px rgba(7, 14, 29, 0.55));
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), filter 0.9s ease;
+    }
+
+    @media (max-width: 640px) {
+      .flower-svg {
+        width: 128px;
+        height: 158px;
+      }
+      .moon {
+        width: 52px;
+        height: 52px;
+      }
+    }
+
+    .flower-sway-1 { animation: swayA 5.8s ease-in-out infinite; transform-origin: 50% 95%; }
+    .flower-sway-2 { animation: swayB 6.6s ease-in-out infinite; transform-origin: 50% 95%; }
+    .flower-sway-3 { animation: swayC 7.2s ease-in-out infinite; transform-origin: 50% 95%; }
+
+    @keyframes swayA {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.4deg); }
+    }
+    @keyframes swayB {
+      0%, 100% { transform: rotate(2.2deg) translateY(0px); }
+      50% { transform: rotate(-2deg) translateY(-5px); }
+    }
+    @keyframes swayC {
+      0%, 100% { transform: rotate(-1.5deg); }
+      50% { transform: rotate(2.8deg); }
+    }
+
+    /* Petal Opening Mechanics */
+    .petal-group {
+      transform-origin: 100px 92px;
+      transition: transform 1.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 1s ease;
+    }
+
+    .flower-core {
+      transform-origin: 100px 92px;
+      transition: transform 1.2s ease, opacity 1.1s ease, filter 1.1s ease;
+    }
+
+    /* Closed state (bud) */
+    .petal-outer-l { transform: rotate(22deg) scale(0.76, 0.92); }
+    .petal-outer-r { transform: rotate(-22deg) scale(0.76, 0.92); }
+    .petal-mid-l { transform: rotate(12deg) scale(0.84, 0.96); }
+    .petal-mid-r { transform: rotate(-12deg) scale(0.84, 0.96); }
+    .petal-top { transform: scale(0.88, 0.96); }
+    .flower-core { transform: scale(0.65); opacity: 0.55; }
+
+    /* Open state (bloomed) */
+    .bloomed .petal-outer-l { transform: rotate(-42deg) scale(1.06, 1.04); }
+    .bloomed .petal-outer-r { transform: rotate(42deg) scale(1.06, 1.04); }
+    .bloomed .petal-mid-l { transform: rotate(-22deg) scale(1.04, 1.02); }
+    .bloomed .petal-mid-r { transform: rotate(22deg) scale(1.04, 1.02); }
+    .bloomed .petal-top { transform: scale(1.08, 1.05); }
+    .bloomed .flower-core { transform: scale(1.22); opacity: 1; }
+
+    .flower-wrap.bloomed .flower-svg {
+      transform: scale(1.08);
+      filter: drop-shadow(0 0 28px rgba(245, 225, 184, 0.42)) drop-shadow(0 12px 28px rgba(7, 14, 29, 0.6));
+    }
+
+    .flower-wrap.aura-ice.bloomed .flower-svg {
+      filter: drop-shadow(0 0 32px rgba(214, 239, 255, 0.65)) drop-shadow(0 0 14px rgba(245, 225, 184, 0.35));
+    }
+
+    /* Interactive Envelope */
+    .envelope-stage {
+      perspective: 1200px;
+      position: relative;
+      width: 100%;
+      max-width: 540px;
+      min-height: 280px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .envelope-box {
+      position: relative;
+      width: 320px;
+      height: 210px;
+      background: linear-gradient(155deg, #163059 0%, #0e1e38 100%);
+      border-radius: 14px;
+      border: 1px solid rgba(229, 201, 144, 0.38);
+      box-shadow: 0 24px 60px rgba(7, 14, 29, 0.72), 0 0 32px rgba(137, 194, 232, 0.12);
+      cursor: pointer;
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s ease;
+      transform-style: preserve-3d;
+    }
+
+    @media (max-width: 480px) {
+      .envelope-box {
+        width: 285px;
+        height: 188px;
+      }
+    }
+
+    .envelope-box:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 28px 65px rgba(7, 14, 29, 0.8), 0 0 38px rgba(229, 201, 144, 0.28);
+    }
+
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 55%;
+      background: linear-gradient(180deg, #1c3d70 0%, #142c52 100%);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top center;
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 4;
+      border-top: 1px solid rgba(245, 225, 184, 0.45);
+    }
+
+    .envelope-box.open .envelope-flap {
+      transform: rotateX(175deg);
+      z-index: 1;
+    }
+
+    .envelope-pocket {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      background:
+        linear-gradient(135deg, rgba(16, 35, 66, 0.92) 50%, transparent 50%),
+        linear-gradient(225deg, rgba(16, 35, 66, 0.95) 50%, transparent 50%);
+      clip-path: polygon(0 100%, 0 18%, 50% 60%, 100% 18%, 100% 100%);
+      z-index: 3;
+    }
+
+    .envelope-seal {
+      position: absolute;
+      top: 52%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #f5e1b8 0%, #e5c990 55%, #d4af6a 100%);
+      box-shadow: 0 4px 16px rgba(7, 14, 29, 0.5), 0 0 18px rgba(245, 225, 184, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #0b152a;
+      font-size: 18px;
+      z-index: 5;
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    .envelope-box.open .envelope-seal {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.4);
+    }
+
+    .envelope-light {
+      position: absolute;
+      top: 10%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 80%;
+      height: 90px;
+      background: radial-gradient(ellipse at center, rgba(245, 225, 184, 0.65) 0%, rgba(167, 213, 242, 0.15) 50%, transparent 75%);
+      opacity: 0;
+      z-index: 2;
+      transition: opacity 0.9s ease, transform 1s ease;
+      pointer-events: none;
+    }
+
+    .envelope-box.open .envelope-light {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-48px) scale(1.25);
+    }
+
+    /* Revealed Letter Paper */
+    .letter-paper {
+      position: relative;
+      width: 100%;
+      max-width: 580px;
+      max-height: 62vh;
+      overflow-y: auto;
+      padding: 2.2rem 2rem;
+      border-radius: 20px;
+      background: linear-gradient(160deg, rgba(16, 35, 66, 0.92) 0%, rgba(11, 21, 42, 0.94) 100%);
+      border: 1px solid rgba(229, 201, 144, 0.35);
+      box-shadow: 0 24px 70px rgba(7, 14, 29, 0.78), 0 0 40px rgba(229, 201, 144, 0.12);
+      backdrop-filter: blur(12px);
+      display: none;
+      opacity: 0;
+      transform: translateY(32px) scale(0.96);
+      transition: opacity 1s ease, transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .letter-paper.revealed {
+      display: block;
+    }
+
+    .letter-paper.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .letter-line {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+      margin-bottom: 0.95rem;
+      line-height: 1.75;
+    }
+
+    .letter-line.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Shared Flower Lit State */
+    .shared-flower {
+      cursor: pointer;
+      transition: transform 0.5s ease, filter 0.6s ease;
+    }
+
+    .shared-flower.lit .flower-core {
+      opacity: 1;
+      transform: scale(1.08);
+      filter: drop-shadow(0 0 14px rgba(245, 225, 184, 0.85));
+    }
+
+    .shared-flower.lit .flower-svg {
+      filter: drop-shadow(0 0 22px rgba(245, 225, 184, 0.45));
+    }
+
+    /* Audio Floating Toggle */
+    #audio-toggle {
+      position: fixed;
+      top: 1.1rem;
+      right: 1.2rem;
+      z-index: 60;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.55rem 0.95rem;
+      border-radius: 9999px;
+      background: rgba(11, 21, 42, 0.72);
+      border: 1px solid rgba(229, 201, 144, 0.38);
+      color: var(--gold-light);
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      backdrop-filter: blur(10px);
+      cursor: pointer;
+      transition: all 0.35s ease;
+    }
+
+    #audio-toggle:hover {
+      border-color: var(--gold-light);
+      box-shadow: 0 0 20px rgba(229, 201, 144, 0.32);
+    }
+
+    /* Subtle Floating Compass Navigation */
+    #garden-nav {
+      position: fixed;
+      bottom: 1.15rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: 9999px;
+      background: rgba(11, 21, 42, 0.68);
+      border: 1px solid rgba(167, 213, 242, 0.22);
+      backdrop-filter: blur(10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.8s ease;
+    }
+
+    #garden-nav.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .nav-dot {
+      padding: 0.3rem 0.7rem;
+      border-radius: 9999px;
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(214, 239, 255, 0.62);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      white-space: nowrap;
+    }
+
+    .nav-dot:hover {
+      color: var(--gold-light);
+    }
+
+    .nav-dot.active {
+      background: rgba(229, 201, 144, 0.2);
+      color: var(--gold-light);
+      border: 1px solid rgba(229, 201, 144, 0.4);
+    }
+
+    /* Radiating burst ring for wish bloom */
+    .wish-ring {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px solid rgba(245, 225, 184, 0.85);
+      transform: translate(-50%, -50%) scale(0);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .wish-ring.expand {
+      animation: ringExpand 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes ringExpand {
+      0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0.9; }
+      100% { transform: translate(-50%, -50%) scale(12); opacity: 0; }
+    }
+
+    /* Gentle scroll inside scenes */
+    .scene::-webkit-scrollbar,
+    .letter-paper::-webkit-scrollbar {
+      width: 4px;
+    }
+    .scene::-webkit-scrollbar-thumb,
+    .letter-paper::-webkit-scrollbar-thumb {
+      background: rgba(229, 201, 144, 0.3);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Living Atmosphere Canvas (Stars, Fireflies, Drifting Petals, Sparkle Bursts) -->
+  <canvas id="garden-canvas"></canvas>
+  <div id="gold-wash"></div>
+
+  <!-- Glowing Moon -->
+  <div class="moon-container" id="moon">
+    <div class="moon"></div>
+  </div>
+
+  <!-- Soft Horizon Silhouette with Buds -->
+  <svg class="horizon-flowers" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,190 Q240,145 480,175 T960,165 T1440,185 L1440,220 L0,220 Z" fill="#070e1d" />
+    <path d="M0,205 Q360,170 720,195 T1440,190 L1440,220 L0,220 Z" fill="#050a16" />
+  </svg>
+
+  <!-- Music ON/OFF Floating Control -->
+  <button id="audio-toggle" aria-label="Toggle ambient music">
+    <span id="audio-icon">♪</span>
+    <span id="audio-label">Music: Off</span>
+  </button>
+
+  <!-- Subtle Floating Compass Nav (shown after entering garden) -->
+  <nav id="garden-nav" aria-label="Garden navigation">
+    <button class="nav-dot active" data-target="garden">Garden</button>
+    <button class="nav-dot" data-target="surprise">Wish</button>
+    <button class="nav-dot" data-target="shared">Three of You</button>
+    <button class="nav-dot" data-target="finale">Finale</button>
+  </nav>
+
+  <!-- =========================================================
+       SCENE 1: OPENING — A MAGICAL ENTRANCE
+  ========================================================== -->
+  <section id="scene-opening" class="scene active">
+    <div class="relative z-10 flex flex-col items-center text-center max-w-2xl px-4">
+      <p class="fade-line text-xs uppercase tracking-[0.35em] text-[#a7d5f2]/80 mb-3" id="open-tag">
+        Midnight Garden — A Garden Full of Wishes
+      </p>
+
+      <!-- Three Closed Buds swaying gently -->
+      <div class="flex items-end justify-center gap-6 sm:gap-10 my-6" id="opening-buds">
+        <div class="opening-bud flower-sway-1">
+          <svg width="78" height="106" viewBox="0 0 200 240">
+            <path d="M100 100 C98 155 96 195 100 235" stroke="#2c537e" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <path d="M99 175 C70 165 58 148 72 135 C86 140 94 156 99 175 Z" fill="#1e426b" opacity="0.85"/>
+            <g class="petal-group petal-outer-l"><ellipse cx="100" cy="68" rx="18" ry="38" fill="#89c2e8" opacity="0.72"/></g>
+            <g class="petal-group petal-outer-r"><ellipse cx="100" cy="68" rx="18" ry="38" fill="#89c2e8" opacity="0.72"/></g>
+            <g class="petal-group petal-top"><ellipse cx="100" cy="64" rx="20" ry="42" fill="#a7d5f2" opacity="0.92"/></g>
+            <circle class="flower-core" cx="100" cy="90" r="10" fill="#f5e1b8"/>
+          </svg>
+        </div>
+        <div class="opening-bud flower-sway-2" style="margin-bottom: 10px;">
+          <svg width="96" height="128" viewBox="0 0 200 240">
+            <path d="M100 100 C102 155 104 195 100 235" stroke="#2c537e" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+            <path d="M101 168 C130 156 142 138 128 126 C114 134 106 150 101 168 Z" fill="#1e426b" opacity="0.85"/>
+            <g class="petal-group petal-outer-l"><ellipse cx="100" cy="68" rx="19" ry="40" fill="#a7d5f2" opacity="0.78"/></g>
+            <g class="petal-group petal-outer-r"><ellipse cx="100" cy="68" rx="19" ry="40" fill="#a7d5f2" opacity="0.78"/></g>
+            <g class="petal-group petal-top"><ellipse cx="100" cy="62" rx="22" ry="44" fill="#d6efff" opacity="0.95"/></g>
+            <circle class="flower-core" cx="100" cy="90" r="12" fill="#f5e1b8"/>
+          </svg>
+        </div>
+        <div class="opening-bud flower-sway-3">
+          <svg width="78" height="106" viewBox="0 0 200 240">
+            <path d="M100 100 C98 155 96 195 100 235" stroke="#2c537e" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <path d="M99 175 C70 165 58 148 72 135 C86 140 94 156 99 175 Z" fill="#1e426b" opacity="0.85"/>
+            <g class="petal-group petal-outer-l"><ellipse cx="100" cy="68" rx="18" ry="38" fill="#d6efff" opacity="0.72"/></g>
+            <g class="petal-group petal-outer-r"><ellipse cx="100" cy="68" rx="18" ry="38" fill="#d6efff" opacity="0.72"/></g>
+            <g class="petal-group petal-top"><ellipse cx="100" cy="64" rx="20" ry="42" fill="#eaf6ff" opacity="0.94"/></g>
+            <circle class="flower-core" cx="100" cy="90" r="10" fill="#f5e1b8"/>
+          </svg>
+        </div>
+      </div>
+
+      <h1 class="fade-line font-serif-garden text-2xl sm:text-4xl text-[#eaf6ff] leading-relaxed font-normal mb-3" id="open-line-1">
+        Somewhere in this little corner of the universe,<br class="hidden sm:inline" /> a garden is waiting to bloom.
+      </h1>
+      <p class="fade-line font-serif-garden italic text-lg sm:text-xl text-[#f5e1b8]/90 mb-2" id="open-line-2">
+        Before the year begins, I have something for you.
+      </p>
+      <p class="fade-line text-xs sm:text-sm text-[#a7d5f2]/75 tracking-wide mb-9" id="open-tagline">
+        Three friends, countless wishes, and a new year waiting to bloom.
+      </p>
+
+      <button id="btn-open-garden" class="btn-garden fade-line">
+        <span>Open the Garden</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SCENE 2: INTERACTIVE GARDEN — THREE FLOWERS
+  ========================================================== -->
+  <section id="scene-garden" class="scene">
+    <div class="relative z-10 w-full max-w-5xl flex flex-col items-center text-center pt-10 pb-24 px-2">
+      <p class="text-xs uppercase tracking-[0.3em] text-[#e5c990]/85 mb-2">Explore the Garden</p>
+      <h2 class="font-serif-garden text-3xl sm:text-4xl text-[#eaf6ff] font-normal mb-2">
+        Three little flowers, three special people.
+      </h2>
+      <p class="text-sm sm:text-base text-[#d6efff]/80 max-w-md mb-8 sm:mb-12">
+        Tap a flower and discover a little wish made just for you.
+      </p>
+
+      <!-- Three Large Interactive Flowers -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-10 sm:gap-8 w-full items-end justify-items-center mb-10">
+        <!-- Flower 1: Baby Blue + Soft Gold Glow -->
+        <div class="flower-wrap" id="garden-flower-0" data-index="0">
+          <div class="flower-sway-1">
+            <svg class="flower-svg" viewBox="0 0 200 240">
+              <defs>
+                <radialGradient id="g-f1-core" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#f5e1b8"/>
+                  <stop offset="55%" stop-color="#e5c990"/>
+                  <stop offset="100%" stop-color="#d4af6a" stop-opacity="0"/>
+                </radialGradient>
+                <linearGradient id="g-f1-petal" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#d6efff"/>
+                  <stop offset="65%" stop-color="#89c2e8"/>
+                  <stop offset="100%" stop-color="#4e89b8"/>
+                </linearGradient>
+              </defs>
+              <path d="M100 100 C98 158 95 196 100 236" stroke="#2c5782" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+              <path d="M98 176 C62 162 52 142 70 128 C84 136 94 156 98 176 Z" fill="#1d446e"/>
+              <path d="M100 162 C128 150 140 132 124 120 C112 128 104 146 100 162 Z" fill="#234e7c"/>
+              <g class="petal-group petal-outer-l"><ellipse cx="100" cy="60" rx="22" ry="42" fill="url(#g-f1-petal)" opacity="0.82"/></g>
+              <g class="petal-group petal-outer-r"><ellipse cx="100" cy="60" rx="22" ry="42" fill="url(#g-f1-petal)" opacity="0.82"/></g>
+              <g class="petal-group petal-mid-l"><ellipse cx="100" cy="58" rx="20" ry="40" fill="url(#g-f1-petal)" opacity="0.92"/></g>
+              <g class="petal-group petal-mid-r"><ellipse cx="100" cy="58" rx="20" ry="40" fill="url(#g-f1-petal)" opacity="0.92"/></g>
+              <g class="petal-group petal-top"><ellipse cx="100" cy="54" rx="23" ry="44" fill="#a7d5f2"/></g>
+              <circle class="flower-core" cx="100" cy="92" r="24" fill="url(#g-f1-core)"/>
+              <circle class="flower-core" cx="100" cy="92" r="8" fill="#f5e1b8"/>
+            </svg>
+          </div>
+          <span class="flower-name mt-2 font-serif-garden text-xl text-[#f5e1b8] opacity-0 transition-opacity duration-700" id="fname-0">[NAMA TEMAN 1]</span>
+          <span class="text-[11px] uppercase tracking-[0.2em] text-[#a7d5f2]/65 mt-1" id="fhint-0">Tap to bloom</span>
+        </div>
+
+        <!-- Flower 2: Ice Blue + Soft Breathing Sway -->
+        <div class="flower-wrap" id="garden-flower-1" data-index="1">
+          <div class="flower-sway-2">
+            <svg class="flower-svg" viewBox="0 0 200 240">
+              <defs>
+                <radialGradient id="g-f2-core" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#f5e1b8"/>
+                  <stop offset="60%" stop-color="#d6efff"/>
+                  <stop offset="100%" stop-color="#89c2e8" stop-opacity="0"/>
+                </radialGradient>
+                <linearGradient id="g-f2-petal" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#eaf6ff"/>
+                  <stop offset="60%" stop-color="#d6efff"/>
+                  <stop offset="100%" stop-color="#76b4de"/>
+                </linearGradient>
+              </defs>
+              <path d="M100 100 C103 158 105 196 100 236" stroke="#2c5782" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+              <path d="M102 170 C138 158 148 136 130 124 C116 134 106 152 102 170 Z" fill="#1d446e"/>
+              <path d="M100 156 C72 146 60 128 76 116 C88 124 96 142 100 156 Z" fill="#234e7c"/>
+              <g class="petal-group petal-outer-l"><ellipse cx="100" cy="60" rx="22" ry="42" fill="url(#g-f2-petal)" opacity="0.82"/></g>
+              <g class="petal-group petal-outer-r"><ellipse cx="100" cy="60" rx="22" ry="42" fill="url(#g-f2-petal)" opacity="0.82"/></g>
+              <g class="petal-group petal-mid-l"><ellipse cx="100" cy="58" rx="20" ry="40" fill="url(#g-f2-petal)" opacity="0.92"/></g>
+              <g class="petal-group petal-mid-r"><ellipse cx="100" cy="58" rx="20" ry="40" fill="url(#g-f2-petal)" opacity="0.92"/></g>
+              <g class="petal-group petal-top"><ellipse cx="100" cy="54" rx="23" ry="44" fill="#d6efff"/></g>
+              <circle class="flower-core" cx="100" cy="92" r="24" fill="url(#g-f2-core)"/>
+              <circle class="flower-core" cx="100" cy="92" r="8" fill="#f5e1b8"/>
+            </svg>
+          </div>
+          <span class="flower-name mt-2 font-serif-garden text-xl text-[#f5e1b8] opacity-0 transition-opacity duration-700" id="fname-1">[NAMA TEMAN 2]</span>
+          <span class="text-[11px] uppercase tracking-[0.2em] text-[#a7d5f2]/65 mt-1" id="fhint-1">Tap to bloom</span>
+        </div>
+
+        <!-- Flower 3: Bluish-White + Radiant Glowing Aura -->
+        <div class="flower-wrap aura-ice" id="garden-flower-2" data-index="2">
+          <div class="flower-sway-3">
+            <svg class="flower-svg" viewBox="0 0 200 240">
+              <defs>
+                <radialGradient id="g-f3-core" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#ffffff"/>
+                  <stop offset="48%" stop-color="#f5e1b8"/>
+                  <stop offset="100%" stop-color="#e5c990" stop-opacity="0"/>
+                </radialGradient>
+                <linearGradient id="g-f3-petal" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#ffffff"/>
+                  <stop offset="55%" stop-color="#eaf6ff"/>
+                  <stop offset="100%" stop-color="#a7d5f2"/>
+                </linearGradient>
+              </defs>
+              <path d="M100 100 C98 158 96 196 100 236" stroke="#2c5782" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+              <path d="M98 174 C66 160 56 140 72 126 C86 134 94 154 98 174 Z" fill="#1d446e"/>
+              <path d="M100 160 C130 148 142 130 126 118 C114 128 106 144 100 160 Z" fill="#234e7c"/>
+              <g class="petal-group petal-outer-l"><ellipse cx="100" cy="60" rx="22" ry="42" fill="url(#g-f3-petal)" opacity="0.86"/></g>
+              <g class="petal-group petal-outer-r"><ellipse cx="100" cy="60" rx="22" ry="42" fill="url(#g-f3-petal)" opacity="0.86"/></g>
+              <g class="petal-group petal-mid-l"><ellipse cx="100" cy="58" rx="20" ry="40" fill="url(#g-f3-petal)" opacity="0.95"/></g>
+              <g class="petal-group petal-mid-r"><ellipse cx="100" cy="58" rx="20" ry="40" fill="url(#g-f3-petal)" opacity="0.95"/></g>
+              <g class="petal-group petal-top"><ellipse cx="100" cy="54" rx="23" ry="44" fill="#eaf6ff"/></g>
+              <circle class="flower-core" cx="100" cy="92" r="26" fill="url(#g-f3-core)"/>
+              <circle class="flower-core" cx="100" cy="92" r="8" fill="#f5e1b8"/>
+            </svg>
+          </div>
+          <span class="flower-name mt-2 font-serif-garden text-xl text-[#f5e1b8] opacity-0 transition-opacity duration-700" id="fname-2">[NAMA TEMAN 3]</span>
+          <span class="text-[11px] uppercase tracking-[0.2em] text-[#a7d5f2]/65 mt-1" id="fhint-2">Tap to bloom</span>
+        </div>
+      </div>
+
+      <!-- Discover Your Wish Button (appears after selecting a flower) -->
+      <div class="min-h-[60px] flex items-center justify-center">
+        <button id="btn-discover-wish" class="btn-garden hidden">
+          <span>Discover Your Wish</span>
+        </button>
+      </div>
+
+      <!-- Subtle cue onward -->
+      <button class="mt-4 text-xs tracking-[0.2em] uppercase text-[#a7d5f2]/60 hover:text-[#f5e1b8] transition-colors" onclick="showScene('surprise')">
+        Or continue to a little surprise →
+      </button>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SCENE 3: THREE PERSONAL LETTERS (INTERACTIVE ENVELOPES)
+  ========================================================== -->
+  <section id="scene-letter" class="scene">
+    <div class="relative z-10 w-full max-w-2xl flex flex-col items-center text-center pt-10 pb-24 px-2">
+      <p class="text-xs uppercase tracking-[0.3em] text-[#e5c990]/85 mb-2" id="letter-friend-label">Friend 1</p>
+      <h2 class="font-serif-garden text-3xl sm:text-4xl text-[#eaf6ff] font-normal mb-6" id="letter-envelope-title">
+        A little letter for you.
+      </h2>
+
+      <!-- Closed/Opening Envelope -->
+      <div class="envelope-stage" id="envelope-stage">
+        <div class="envelope-box" id="envelope-box" role="button" tabindex="0" aria-label="Open envelope">
+          <div class="envelope-light"></div>
+          <div class="envelope-flap"></div>
+          <div class="envelope-pocket"></div>
+          <div class="envelope-seal">♡</div>
+        </div>
+        <p id="envelope-hint" class="mt-5 text-xs uppercase tracking-[0.24em] text-[#a7d5f2]/75">
+          Tap the envelope to open
+        </p>
+
+        <!-- Revealed Letter -->
+        <article class="letter-paper text-left" id="letter-paper">
+          <div id="letter-content" class="font-serif-garden text-lg sm:text-xl text-[#eaf6ff]/95"></div>
+        </article>
+      </div>
+
+      <!-- Required Three Buttons -->
+      <div class="flex flex-wrap items-center justify-center gap-3 mt-7">
+        <button id="btn-read-again" class="btn-subtle">Read Again</button>
+        <button id="btn-back-garden" class="btn-subtle">Back to Garden</button>
+        <button id="btn-next-wish" class="btn-garden py-2.5 px-6 text-xs">Next Little Wish</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SCENE 4: A LITTLE SURPRISE — CLICK TO BLOOM
+  ========================================================== -->
+  <section id="scene-surprise" class="scene">
+    <div class="relative z-10 w-full max-w-xl flex flex-col items-center text-center pt-10 pb-24 px-4">
+      <p class="font-serif-garden italic text-xl sm:text-2xl text-[#d6efff]/90 mb-4">
+        Before you leave, there's one more little thing...
+      </p>
+
+      <div class="relative flex items-center justify-center my-4" id="wish-flower-container">
+        <div class="wish-ring" id="wish-ring-1"></div>
+        <div class="wish-ring" id="wish-ring-2" style="animation-delay: 0.35s;"></div>
+
+        <div class="flower-wrap" id="wish-flower">
+          <svg class="flower-svg" style="width: 210px; height: 250px;" viewBox="0 0 200 240">
+            <defs>
+              <radialGradient id="g-wish-core" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="45%" stop-color="#f5e1b8"/>
+                <stop offset="100%" stop-color="#e5c990" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="g-wish-petal" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#f5e1b8"/>
+                <stop offset="45%" stop-color="#eaf6ff"/>
+                <stop offset="100%" stop-color="#89c2e8"/>
+              </linearGradient>
+            </defs>
+            <path d="M100 100 C99 160 98 198 100 236" stroke="#2c5782" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <path d="M99 175 C62 160 52 140 70 126 C84 134 94 156 99 175 Z" fill="#1d446e"/>
+            <path d="M100 162 C134 148 146 128 128 116 C114 126 104 146 100 162 Z" fill="#234e7c"/>
+            <g class="petal-group petal-outer-l"><ellipse cx="100" cy="58" rx="24" ry="44" fill="url(#g-wish-petal)" opacity="0.88"/></g>
+            <g class="petal-group petal-outer-r"><ellipse cx="100" cy="58" rx="24" ry="44" fill="url(#g-wish-petal)" opacity="0.88"/></g>
+            <g class="petal-group petal-mid-l"><ellipse cx="100" cy="56" rx="22" ry="42" fill="url(#g-wish-petal)" opacity="0.95"/></g>
+            <g class="petal-group petal-mid-r"><ellipse cx="100" cy="56" rx="22" ry="42" fill="url(#g-wish-petal)" opacity="0.95"/></g>
+            <g class="petal-group petal-top"><ellipse cx="100" cy="52" rx="24" ry="46" fill="#eaf6ff"/></g>
+            <circle class="flower-core" cx="100" cy="92" r="28" fill="url(#g-wish-core)"/>
+            <circle class="flower-core" cx="100" cy="92" r="9" fill="#ffffff"/>
+          </svg>
+        </div>
+      </div>
+
+      <p class="text-sm text-[#a7d5f2]/85 mb-5" id="wish-prompt">Would you like to make a wish?</p>
+
+      <button id="btn-make-wish" class="btn-garden mb-6">
+        <span>Make a Wish</span>
+      </button>
+
+      <div id="wish-message" class="opacity-0 translate-y-4 transition-all duration-1000 pointer-events-none max-w-md">
+        <p class="font-serif-garden text-2xl sm:text-3xl text-[#f5e1b8] leading-snug mb-3">
+          Whatever your heart is quietly hoping for, may it find its way to you.
+        </p>
+        <p class="text-sm text-[#d6efff]/80 italic mb-6">
+          Some wishes take time, but that doesn't make them any less beautiful.
+        </p>
+        <button class="btn-subtle" onclick="showScene('shared')">
+          To The Three of You →
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SCENE 5: SHARED MESSAGE — FOR ALL THREE OF YOU
+  ========================================================== -->
+  <section id="scene-shared" class="scene">
+    <div class="relative z-10 w-full max-w-2xl flex flex-col items-center text-center pt-10 pb-24 px-4">
+      <p class="text-xs uppercase tracking-[0.3em] text-[#e5c990]/85 mb-2">Shared Message</p>
+      <h2 class="font-serif-garden text-3xl sm:text-4xl text-[#eaf6ff] font-normal mb-2">
+        To The Three of You.
+      </h2>
+      <p class="text-xs sm:text-sm text-[#a7d5f2]/80 mb-6" id="shared-status">
+        Tap all three flowers to bloom together (0/3)
+      </p>
+
+      <!-- Three Side-by-Side Interactive Flowers -->
+      <div class="flex items-end justify-center gap-4 sm:gap-8 mb-6">
+        <div class="flower-wrap shared-flower" id="shared-f-0" data-sidx="0">
+          <svg class="flower-svg" style="width: 108px; height: 138px;" viewBox="0 0 200 240">
+            <path d="M100 100 C98 158 96 196 100 236" stroke="#2c5782" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <g class="petal-group petal-outer-l"><ellipse cx="100" cy="60" rx="22" ry="42" fill="#89c2e8" opacity="0.82"/></g>
+            <g class="petal-group petal-outer-r"><ellipse cx="100" cy="60" rx="22" ry="42" fill="#89c2e8" opacity="0.82"/></g>
+            <g class="petal-group petal-top"><ellipse cx="100" cy="54" rx="23" ry="44" fill="#a7d5f2"/></g>
+            <circle class="flower-core" cx="100" cy="92" r="16" fill="#f5e1b8"/>
+          </svg>
+        </div>
+
+        <div class="flower-wrap shared-flower" id="shared-f-1" data-sidx="1" style="margin-bottom: 14px;">
+          <svg class="flower-svg" style="width: 120px; height: 152px;" viewBox="0 0 200 240">
+            <path d="M100 100 C102 158 104 196 100 236" stroke="#2c5782" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <g class="petal-group petal-outer-l"><ellipse cx="100" cy="60" rx="22" ry="42" fill="#d6efff" opacity="0.86"/></g>
+            <g class="petal-group petal-outer-r"><ellipse cx="100" cy="60" rx="22" ry="42" fill="#d6efff" opacity="0.86"/></g>
+            <g class="petal-group petal-top"><ellipse cx="100" cy="54" rx="23" ry="44" fill="#eaf6ff"/></g>
+            <circle class="flower-core" cx="100" cy="92" r="18" fill="#f5e1b8"/>
+          </svg>
+        </div>
+
+        <div class="flower-wrap shared-flower" id="shared-f-2" data-sidx="2">
+          <svg class="flower-svg" style="width: 108px; height: 138px;" viewBox="0 0 200 240">
+            <path d="M100 100 C98 158 96 196 100 236" stroke="#2c5782" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <g class="petal-group petal-outer-l"><ellipse cx="100" cy="60" rx="22" ry="42" fill="#eaf6ff" opacity="0.86"/></g>
+            <g class="petal-group petal-outer-r"><ellipse cx="100" cy="60" rx="22" ry="42" fill="#eaf6ff" opacity="0.86"/></g>
+            <g class="petal-group petal-top"><ellipse cx="100" cy="54" rx="23" ry="44" fill="#f5e1b8"/></g>
+            <circle class="flower-core" cx="100" cy="92" r="16" fill="#e5c990"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Shared Letter Reveal -->
+      <div id="shared-letter-box" class="letter-paper text-left" style="max-height: 46vh;">
+        <div class="font-serif-garden text-lg sm:text-xl text-[#eaf6ff]/95 leading-relaxed space-y-4">
+          <p>Before this year becomes another memory, I just want to say thank you.</p>
+          <p>Terima kasih karena sudah menjadi bagian dari cerita tahun ini. Mungkin kita punya cerita masing-masing, kesibukan masing-masing, dan perjalanan yang berbeda-beda. But somehow, you became part of this little chapter of my life.</p>
+          <p>Aku tidak tahu apa saja yang akan kita hadapi di tahun depan. Mungkin akan ada banyak perubahan, cerita baru, orang-orang baru, dan hal-hal yang belum pernah kita bayangkan.</p>
+          <p>But wherever life takes us, I hope we never forget the little moments we've shared.</p>
+          <p>Semoga kita semua tumbuh menjadi versi diri yang lebih baik, tanpa harus kehilangan hal-hal sederhana yang membuat kita bahagia.</p>
+          <p>I hope all three of us find our own kind of happiness. I hope we achieve the things we've been quietly wishing for. And most importantly, I hope life treats each of us gently.</p>
+          <p>We may not always walk the same path, but I'm glad our paths crossed.</p>
+          <p>Here's to us, to new beginnings, and to all the beautiful things yet to bloom.</p>
+          <p class="text-[#f5e1b8] pt-2">Happy New Year, you three. ♡</p>
+        </div>
+      </div>
+
+      <div id="shared-next-wrap" class="mt-6 hidden">
+        <button class="btn-garden" onclick="showScene('finale')">
+          <span>Let the Garden Bloom</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SCENE 6: FINAL SCENE — LET THE GARDEN BLOOM
+  ========================================================== -->
+  <section id="scene-finale" class="scene">
+    <div class="relative z-10 w-full max-w-3xl flex flex-col items-center text-center pt-10 pb-24 px-4">
+      <!-- United Blooming Trio -->
+      <div class="flex items-end justify-center gap-3 sm:gap-6 mb-6" id="finale-flowers">
+        <div class="flower-wrap bloomed flower-sway-1">
+          <svg class="flower-svg" style="width: 112px; height: 145px;" viewBox="0 0 200 240">
+            <path d="M100 100 C98 158 95 196 100 236" stroke="#2c5782" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <g class="petal-group petal-outer-l"><ellipse cx="100" cy="60" rx="22" ry="42" fill="#89c2e8" opacity="0.88"/></g>
+            <g class="petal-group petal-outer-r"><ellipse cx="100" cy="60" rx="22" ry="42" fill="#89c2e8" opacity="0.88"/></g>
+            <g class="petal-group petal-mid-l"><ellipse cx="100" cy="58" rx="20" ry="40" fill="#a7d5f2"/></g>
+            <g class="petal-group petal-mid-r"><ellipse cx="100" cy="58" rx="20" ry="40" fill="#a7d5f2"/></g>
+            <g class="petal-group petal-top"><ellipse cx="100" cy="54" rx="23" ry="44" fill="#d6efff"/></g>
+            <circle class="flower-core" cx="100" cy="92" r="22" fill="#f5e1b8"/>
+          </svg>
+        </div>
+        <div class="flower-wrap bloomed flower-sway-2" style="margin-bottom: 18px;">
+          <svg class="flower-svg" style="width: 136px; height: 170px;" viewBox="0 0 200 240">
+            <path d="M100 100 C102 158 104 196 100 236" stroke="#2c5782" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <g class="petal-group petal-outer-l"><ellipse cx="100" cy="60" rx="23" ry="43" fill="#d6efff" opacity="0.9"/></g>
+            <g class="petal-group petal-outer-r"><ellipse cx="100" cy="60" rx="23" ry="43" fill="#d6efff" opacity="0.9"/></g>
+            <g class="petal-group petal-mid-l"><ellipse cx="100" cy="58" rx="21" ry="41" fill="#eaf6ff"/></g>
+            <g class="petal-group petal-mid-r"><ellipse cx="100" cy="58" rx="21" ry="41" fill="#eaf6ff"/></g>
+            <g class="petal-group petal-top"><ellipse cx="100" cy="54" rx="24" ry="45" fill="#f5e1b8"/></g>
+            <circle class="flower-core" cx="100" cy="92" r="25" fill="#f5e1b8"/>
+          </svg>
+        </div>
+        <div class="flower-wrap bloomed flower-sway-3 aura-ice">
+          <svg class="flower-svg" style="width: 112px; height: 145px;" viewBox="0 0 200 240">
+            <path d="M100 100 C98 158 96 196 100 236" stroke="#2c5782" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <g class="petal-group petal-outer-l"><ellipse cx="100" cy="60" rx="22" ry="42" fill="#eaf6ff" opacity="0.9"/></g>
+            <g class="petal-group petal-outer-r"><ellipse cx="100" cy="60" rx="22" ry="42" fill="#eaf6ff" opacity="0.9"/></g>
+            <g class="petal-group petal-mid-l"><ellipse cx="100" cy="58" rx="20" ry="40" fill="#d6efff"/></g>
+            <g class="petal-group petal-mid-r"><ellipse cx="100" cy="58" rx="20" ry="40" fill="#d6efff"/></g>
+            <g class="petal-group petal-top"><ellipse cx="100" cy="54" rx="23" ry="44" fill="#ffffff"/></g>
+            <circle class="flower-core" cx="100" cy="92" r="22" fill="#f5e1b8"/>
+          </svg>
+        </div>
+      </div>
+
+      <p class="font-serif-garden text-2xl sm:text-3xl text-[#eaf6ff] leading-snug mb-2">
+        Different paths, different dreams, one beautiful new beginning.
+      </p>
+      <p class="font-serif-garden italic text-xl text-[#a7d5f2] mb-6">
+        May we all bloom in our own time.
+      </p>
+      <h2 class="font-serif-garden text-4xl sm:text-5xl text-[#f5e1b8] tracking-wider mb-2">
+        HAPPY NEW YEAR!
+      </h2>
+      <p class="text-sm tracking-[0.22em] uppercase text-[#d6efff]/85 mb-8">
+        With love, always. ♡
+      </p>
+
+      <button id="btn-visit-again" class="btn-garden">
+        <span>Visit the Garden Again</span>
+      </button>
+    </div>
+  </section>
+
+  <script>
+    /* ============================================================
+       1. DATA — FRIENDS & EXACT PERSONAL LETTERS
+    ============================================================ */
+    const FRIENDS = [
+      {
+        label: 'Friend 1',
+        name: '[NAMA TEMAN 1]',
+        envelopeTitle: 'A little letter for you.',
+        lines: [
+          'Dear [NAMA TEMAN 1],',
+          'Can you believe another year is almost here?',
+          'Terima kasih sudah menjadi bagian dari perjalanan ini. Untuk semua cerita, tawa, dan hal-hal kecil yang mungkin terlihat sederhana, but somehow made this year a little more meaningful.',
+          'I hope the coming year gives you more reasons to smile, more courage to chase what you want, and more moments that make your heart feel full.',
+          'Jangan terlalu keras sama diri sendiri, ya. Tidak semua hal harus berjalan sesuai rencana. Sometimes, the most beautiful things happen when we least expect them.',
+          'May your dreams find their way to you, and may happiness stay a little longer.',
+          'Keep shining, keep growing, and never stop believing in yourself.',
+          'Happy New Year! ♡'
+        ]
+      },
+      {
+        label: 'Friend 2',
+        name: '[NAMA TEMAN 2]',
+        envelopeTitle: 'A wish just for you.',
+        lines: [
+          'Hey, [NAMA TEMAN 2]!',
+          'Another year, another collection of memories.',
+          'Mungkin tahun ini tidak selalu mudah, mungkin ada hal-hal yang tidak berjalan sesuai keinginan. Tapi lihat, kamu berhasil sampai di sini.',
+          "And I'm genuinely hoping that the next chapter will be kinder to you.",
+          'Semoga tahun depan kamu menemukan banyak alasan untuk bahagia, lebih banyak kesempatan untuk berkembang, dan keberanian untuk mencoba hal-hal baru.',
+          "Remember, you don't have to bloom at the same time as everyone else. Your journey has its own timing.",
+          'I hope you find peace in places you once found confusion, happiness in unexpected moments, and strength in every new beginning.',
+          'Thank you for being part of this little journey.',
+          "Here's to a brighter year ahead. Happy New Year! ♡"
+        ]
+      },
+      {
+        label: 'Friend 3',
+        name: '[NAMA TEMAN 3]',
+        envelopeTitle: 'Something beautiful for you.',
+        lines: [
+          'Hi, [NAMA TEMAN 3]!',
+          'A new year is almost here, and I have a little wish for you.',
+          'Semoga tahun depan membawa hal-hal yang selama ini kamu doakan. Semoga langkahmu dimudahkan, hatimu dikuatkan, dan hari-harimu dipenuhi banyak hal baik.',
+          'I hope life surprises you in the most beautiful ways.',
+          "May you meet people who appreciate you, discover places that make you happy, and experience moments you'll want to remember forever.",
+          'Kalau suatu hari semuanya terasa berat, please remember that you have come so far. Give yourself time, take a breath, and keep going at your own pace.',
+          'You deserve a life filled with beautiful little moments.',
+          'May this year be softer, brighter, and full of unexpected happiness.',
+          'Happy New Year! ♡'
+        ]
+      }
+    ];
+
+    /* ============================================================
+       2. STATE
+    ============================================================ */
+    let currentScene = 'opening';
+    let selectedFriendIndex = null;
+    const bloomedFriends = new Set();
+    const litShared = new Set();
+    let wishMade = false;
+    let letterRevealTimers = [];
+    let isFinaleMode = false;
+
+    /* ============================================================
+       3. WEB AUDIO API — DREAMY AMBIENT MELODY & MAGICAL CHIMES
+    ============================================================ */
+    let audioCtx = null;
+    let audioEnabled = false;
+    let melodyTimer = null;
+    let noteStep = 0;
+
+    // Pentatonic dreamy frequencies (C major / A minor airy vibe)
+    const AMBIENT_NOTES = [261.63, 329.63, 392.0, 493.88, 523.25, 392.0, 329.63, 293.66];
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playChime(freq = 587.33, duration = 1.6, volume = 0.08) {
+      if (!audioEnabled) return;
+      try {
+        ensureAudioContext();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.05);
+      } catch (e) {
+        // Ignore audio errors gracefully
+      }
+    }
+
+    function playSparkleChord(freqs = [523.25, 659.25, 783.99]) {
+      if (!audioEnabled) return;
+      freqs.forEach((f, i) => {
+        setTimeout(() => playChime(f, 2.1, 0.055), i * 110);
+      });
+    }
+
+    function startAmbientLoop() {
+      if (melodyTimer) clearInterval(melodyTimer);
+      melodyTimer = setInterval(() => {
+        if (!audioEnabled) return;
+        const freq = AMBIENT_NOTES[noteStep % AMBIENT_NOTES.length];
+        playChime(freq, 3.6, 0.032);
+        noteStep++;
+      }, 2400);
+    }
+
+    const audioToggleBtn = document.getElementById('audio-toggle');
+    const audioLabel = document.getElementById('audio-label');
+    audioToggleBtn.addEventListener('click', () => {
+      audioEnabled = !audioEnabled;
+      if (audioEnabled) {
+        ensureAudioContext();
+        audioLabel.textContent = 'Music: On';
+        playSparkleChord([392.0, 523.25, 659.25]);
+        startAmbientLoop();
+      } else {
+        audioLabel.textContent = 'Music: Off';
+        if (melodyTimer) clearInterval(melodyTimer);
+      }
+    });
+
+    /* ============================================================
+       4. CANVAS — STARS, FIREFLIES, PETALS, SPARKLE BURSTS
+    ============================================================ */
+    const canvas = document.getElementById('garden-canvas');
+    const ctx = canvas.getContext('2d');
+    let cw = window.innerWidth;
+    let ch = window.innerHeight;
+
+    let stars = [];
+    let fireflies = [];
+    let petals = [];
+    let sparkles = [];
+
+    function resizeCanvas() {
+      cw = canvas.width = window.innerWidth;
+      ch = canvas.height = window.innerHeight;
+    }
+
+    function initAmbience() {
+      resizeCanvas();
+      stars = Array.from({ length: 120 }, () => ({
+        x: Math.random() * cw,
+        y: Math.random() * ch * 0.78,
+        r: Math.random() * 1.6 + 0.35,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.008 + Math.random() * 0.018,
+        color: Math.random() > 0.35 ? '#eaf6ff' : '#f5e1b8'
+      }));
+
+      fireflies = Array.from({ length: 24 }, () => createFirefly());
+      petals = Array.from({ length: 16 }, () => createPetal());
+    }
+
+    function createFirefly() {
+      return {
+        x: Math.random() * cw,
+        y: Math.random() * ch,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: (Math.random() - 0.5) * 0.35,
+        r: Math.random() * 2.2 + 1.2,
+        phase: Math.random() * Math.PI * 2,
+        gold: Math.random() > 0.32
+      };
+    }
+
+    function createPetal(fromTop = false) {
+      const palette = ['#a7d5f2', '#d6efff', '#eaf6ff', '#f5e1b8'];
+      return {
+        x: Math.random() * cw,
+        y: fromTop ? -20 : Math.random() * ch,
+        vx: 0.25 + Math.random() * 0.55,
+        vy: 0.45 + Math.random() * 0.75,
+        size: 4 + Math.random() * 6,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.028,
+        opacity: 0.28 + Math.random() * 0.48,
+        color: palette[Math.floor(Math.random() * palette.length)]
+      };
+    }
+
+    function emitSparkles(x, y, count = 24, colorMode = 'mixed') {
+      const colors =
+        colorMode === 'gold'
+          ? ['#f5e1b8', '#e5c990', '#ffffff']
+          : ['#f5e1b8', '#d6efff', '#89c2e8', '#eaf6ff'];
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = 1.2 + Math.random() * 3.8;
+        sparkles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.6,
+          r: 1.5 + Math.random() * 2.8,
+          alpha: 1,
+          decay: 0.012 + Math.random() * 0.018,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+    }
+
+    function burstPetals(count = 20) {
+      for (let i = 0; i < count; i++) {
+        petals.push(createPetal(true));
+      }
+      if (petals.length > 68) {
+        petals.splice(0, petals.length - 68);
+      }
+    }
+
+    function renderAmbience() {
+      ctx.clearRect(0, 0, cw, ch);
+
+      // Stars
+      for (const s of stars) {
+        s.phase += s.speed;
+        const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(s.phase));
+        ctx.globalAlpha = tw;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Fireflies
+      const targetFireflies = isFinaleMode ? 44 : 24;
+      while (fireflies.length < targetFireflies) fireflies.push(createFirefly());
+
+      for (const f of fireflies) {
+        f.x += f.vx + Math.sin(f.phase * 0.6) * 0.25;
+        f.y += f.vy + Math.cos(f.phase * 0.5) * 0.2;
+        f.phase += 0.025;
+        if (f.x < -20) f.x = cw + 20;
+        if (f.x > cw + 20) f.x = -20;
+        if (f.y < -20) f.y = ch + 20;
+        if (f.y > ch + 20) f.y = -20;
+
+        const glow = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(f.phase));
+        const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 6);
+        if (f.gold) {
+          grad.addColorStop(0, `rgba(245, 225, 184, ${glow})`);
+          grad.addColorStop(1, 'rgba(229, 201, 144, 0)');
+        } else {
+          grad.addColorStop(0, `rgba(214, 239, 255, ${glow})`);
+          grad.addColorStop(1, 'rgba(137, 194, 232, 0)');
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r * 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Drifting Petals
+      for (const p of petals) {
+        p.x += p.vx + Math.sin(p.rot) * 0.3;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        if (p.y > ch + 24 || p.x > cw + 24) {
+          p.x = Math.random() * cw * 0.9 - 20;
+          p.y = -18;
+        }
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = p.opacity;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size, p.size * 0.45, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Sparkle Particles
+      for (let i = sparkles.length - 1; i >= 0; i--) {
+        const sp = sparkles[i];
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.vy += 0.03;
+        sp.alpha -= sp.decay;
+        if (sp.alpha <= 0) {
+          sparkles.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = sp.alpha;
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(renderAmbience);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    /* ============================================================
+       5. SCENE TRANSITIONS & NAVIGATION
+    ============================================================ */
+    const sceneEls = {
+      opening: document.getElementById('scene-opening'),
+      garden: document.getElementById('scene-garden'),
+      letter: document.getElementById('scene-letter'),
+      surprise: document.getElementById('scene-surprise'),
+      shared: document.getElementById('scene-shared'),
+      finale: document.getElementById('scene-finale')
+    };
+    const goldWash = document.getElementById('gold-wash');
+    const gardenNav = document.getElementById('garden-nav');
+
+    function showScene(name) {
+      if (!sceneEls[name]) return;
+      Object.values(sceneEls).forEach((el) => {
+        el.classList.remove('active', 'exiting-zoom');
+      });
+      sceneEls[name].classList.add('active');
+      sceneEls[name].scrollTop = 0;
+      currentScene = name;
+
+      // Show floating nav after leaving opening
+      if (name === 'opening') {
+        gardenNav.classList.remove('visible');
+        isFinaleMode = false;
+        goldWash.classList.remove('finale');
+      } else {
+        gardenNav.classList.add('visible');
+      }
+
+      // Highlight nav dot
+      document.querySelectorAll('.nav-dot').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.target === name);
+      });
+
+      // Finale ambiance boost
+      if (name === 'finale') {
+        isFinaleMode = true;
+        goldWash.classList.add('finale');
+        burstPetals(24);
+        emitSparkles(cw / 2, ch * 0.42, 36, 'gold');
+        playSparkleChord([392, 493.88, 587.33, 783.99]);
+      } else {
+        isFinaleMode = false;
+        goldWash.classList.remove('finale');
+      }
+    }
+
+    document.querySelectorAll('.nav-dot').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playChime(523.25, 1.2, 0.04);
+        showScene(btn.dataset.target);
+      });
+    });
+
+    /* ============================================================
+       6. OPENING SEQUENCE
+    ============================================================ */
+    function startOpeningText() {
+      const ids = ['open-tag', 'open-line-1', 'open-line-2', 'open-tagline', 'btn-open-garden'];
+      ids.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('visible');
+      });
+      setTimeout(() => document.getElementById('open-tag').classList.add('visible'), 350);
+      setTimeout(() => document.getElementById('open-line-1').classList.add('visible'), 900);
+      setTimeout(() => document.getElementById('open-line-2').classList.add('visible'), 1900);
+      setTimeout(() => document.getElementById('open-tagline').classList.add('visible'), 2500);
+      setTimeout(() => document.getElementById('btn-open-garden').classList.add('visible'), 3100);
+    }
+
+    const btnOpenGarden = document.getElementById('btn-open-garden');
+    btnOpenGarden.addEventListener('click', () => {
+      btnOpenGarden.classList.add('glowing');
+      goldWash.classList.add('active');
+      playSparkleChord([392.0, 523.25, 659.25, 783.99]);
+      burstPetals(18);
+
+      const buds = document.querySelectorAll('.opening-bud');
+      buds.forEach((bud, i) => {
+        setTimeout(() => {
+          bud.classList.add('bloomed');
+          const r = bud.getBoundingClientRect();
+          emitSparkles(r.left + r.width / 2, r.top + r.height / 2, 16, 'gold');
+          playChime(523.25 + i * 110, 1.5, 0.05);
+        }, i * 320);
+      });
+
+      setTimeout(() => {
+        sceneEls.opening.classList.add('exiting-zoom');
+      }, 1150);
+
+      setTimeout(() => {
+        goldWash.classList.remove('active');
+        btnOpenGarden.classList.remove('glowing');
+        showScene('garden');
+      }, 1650);
+    });
+
+    /* ============================================================
+       7. INTERACTIVE GARDEN — THREE FLOWERS
+    ============================================================ */
+    const btnDiscoverWish = document.getElementById('btn-discover-wish');
+
+    document.querySelectorAll('#scene-garden .flower-wrap').forEach((wrap) => {
+      wrap.addEventListener('click', (e) => {
+        const idx = Number(wrap.dataset.index);
+        selectedFriendIndex = idx;
+        bloomedFriends.add(idx);
+
+        wrap.classList.add('bloomed');
+        const nameEl = document.getElementById(`fname-${idx}`);
+        const hintEl = document.getElementById(`fhint-${idx}`);
+        if (nameEl) nameEl.classList.remove('opacity-0');
+        if (hintEl) hintEl.textContent = 'Bloomed ♡';
+
+        const rect = wrap.getBoundingClientRect();
+        emitSparkles(rect.left + rect.width / 2, rect.top + rect.height * 0.35, 22, idx === 2 ? 'mixed' : 'gold');
+        playSparkleChord([440 + idx * 75, 587.33 + idx * 65]);
+
+        // Reveal Discover Your Wish button
+        btnDiscoverWish.classList.remove('hidden');
+        btnDiscoverWish.innerHTML = `<span>Discover Your Wish</span>`;
+      });
+    });
+
+    btnDiscoverWish.addEventListener('click', () => {
+      const idx = selectedFriendIndex !== null ? selectedFriendIndex : 0;
+      openLetterScene(idx);
+    });
+
+    /* ============================================================
+       8. THREE PERSONAL LETTERS — ENVELOPE & REVEAL
+    ============================================================ */
+    const envelopeBox = document.getElementById('envelope-box');
+    const envelopeHint = document.getElementById('envelope-hint');
+    const letterPaper = document.getElementById('letter-paper');
+    const letterContent = document.getElementById('letter-content');
+    const letterFriendLabel = document.getElementById('letter-friend-label');
+    const letterEnvelopeTitle = document.getElementById('letter-envelope-title');
+
+    function clearLetterTimers() {
+      letterRevealTimers.forEach((t) => clearTimeout(t));
+      letterRevealTimers = [];
+    }
+
+    function resetEnvelope(idx) {
+      clearLetterTimers();
+      const f = FRIENDS[idx];
+      letterFriendLabel.textContent = `${f.label} • ${f.name}`;
+      letterEnvelopeTitle.textContent = f.envelopeTitle;
+
+      envelopeBox.style.display = 'block';
+      envelopeBox.style.opacity = '1';
+      envelopeBox.classList.remove('open');
+      envelopeHint.style.display = 'block';
+
+      letterPaper.classList.remove('show', 'revealed');
+      letterContent.innerHTML = f.lines.map((line) => `<p class="letter-line">${line}</p>`).join('');
+    }
+
+    function openLetterScene(idx) {
+      selectedFriendIndex = idx;
+      resetEnvelope(idx);
+      showScene('letter');
+    }
+
+    function triggerEnvelopeOpen() {
+      if (envelopeBox.classList.contains('open')) return;
+      envelopeBox.classList.add('open');
+      envelopeHint.style.display = 'none';
+      const rect = envelopeBox.getBoundingClientRect();
+      emitSparkles(rect.left + rect.width / 2, rect.top + 30, 26, 'gold');
+      playSparkleChord([523.25, 659.25, 783.99]);
+
+      letterRevealTimers.push(
+        setTimeout(() => {
+          envelopeBox.style.opacity = '0';
+        }, 700)
+      );
+
+      letterRevealTimers.push(
+        setTimeout(() => {
+          envelopeBox.style.display = 'none';
+          letterPaper.classList.add('revealed');
+          requestAnimationFrame(() => {
+            letterPaper.classList.add('show');
+          });
+
+          const lineEls = letterContent.querySelectorAll('.letter-line');
+          lineEls.forEach((el, i) => {
+            letterRevealTimers.push(
+              setTimeout(() => {
+                el.classList.add('show');
+              }, 260 + i * 420)
+            );
+          });
+        }, 1100)
+      );
+    }
+
+    envelopeBox.addEventListener('click', triggerEnvelopeOpen);
+    envelopeBox.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') triggerEnvelopeOpen();
+    });
+
+    document.getElementById('btn-read-again').addEventListener('click', () => {
+      playChime(523.25, 1.3, 0.045);
+      resetEnvelope(selectedFriendIndex !== null ? selectedFriendIndex : 0);
+    });
+
+    document.getElementById('btn-back-garden').addEventListener('click', () => {
+      playChime(440, 1.2, 0.04);
+      showScene('garden');
+    });
+
+    document.getElementById('btn-next-wish').addEventListener('click', () => {
+      const nextIdx = ((selectedFriendIndex !== null ? selectedFriendIndex : 0) + 1) % FRIENDS.length;
+      playSparkleChord([493.88, 659.25]);
+      openLetterScene(nextIdx);
+    });
+
+    /* ============================================================
+       9. A LITTLE SURPRISE — CLICK TO BLOOM
+    ============================================================ */
+    const wishFlower = document.getElementById('wish-flower');
+    const btnMakeWish = document.getElementById('btn-make-wish');
+    const wishMessage = document.getElementById('wish-message');
+    const wishPrompt = document.getElementById('wish-prompt');
+    const wishRing1 = document.getElementById('wish-ring-1');
+    const wishRing2 = document.getElementById('wish-ring-2');
+
+    function triggerWishBloom() {
+      if (wishMade) return;
+      wishMade = true;
+      wishFlower.classList.add('bloomed');
+      wishRing1.classList.add('expand');
+      wishRing2.classList.add('expand');
+      goldWash.classList.add('active');
+      burstPetals(22);
+
+      const rect = wishFlower.getBoundingClientRect();
+      emitSparkles(rect.left + rect.width / 2, rect.top + rect.height * 0.38, 38, 'gold');
+      playSparkleChord([392.0, 523.25, 659.25, 783.99, 1046.5]);
+
+      btnMakeWish.classList.add('opacity-0', 'pointer-events-none');
+      wishPrompt.classList.add('opacity-0');
+
+      setTimeout(() => {
+        wishMessage.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+        goldWash.classList.remove('active');
+      }, 900);
+    }
+
+    btnMakeWish.addEventListener('click', triggerWishBloom);
+    wishFlower.addEventListener('click', triggerWishBloom);
+
+    /* ============================================================
+       10. SHARED MESSAGE — THREE FLOWERS TOGETHER
+    ============================================================ */
+    const sharedStatus = document.getElementById('shared-status');
+    const sharedLetterBox = document.getElementById('shared-letter-box');
+    const sharedNextWrap = document.getElementById('shared-next-wrap');
+
+    document.querySelectorAll('.shared-flower').forEach((sf) => {
+      sf.addEventListener('click', () => {
+        const sidx = Number(sf.dataset.sidx);
+        if (!litShared.has(sidx)) {
+          litShared.add(sidx);
+          sf.classList.add('lit');
+          const r = sf.getBoundingClientRect();
+          emitSparkles(r.left + r.width / 2, r.top + r.height * 0.35, 18, 'gold');
+          playChime(440 + litShared.size * 110, 1.5, 0.06);
+        }
+
+        sharedStatus.textContent =
+          litShared.size < 3
+            ? `Tap all three flowers to bloom together (${litShared.size}/3)`
+            : 'All three flowers are blooming together. ♡';
+
+        if (litShared.size === 3) {
+          document.querySelectorAll('.shared-flower').forEach((el, i) => {
+            setTimeout(() => el.classList.add('bloomed'), i * 160);
+          });
+          setTimeout(() => {
+            playSparkleChord([392, 523.25, 659.25, 783.99]);
+            sharedLetterBox.classList.add('revealed');
+            requestAnimationFrame(() => sharedLetterBox.classList.add('show'));
+            sharedNextWrap.classList.remove('hidden');
+          }, 520);
+        }
+      });
+    });
+
+    /* ============================================================
+       11. FINAL SCENE — VISIT THE GARDEN AGAIN
+    ============================================================ */
+    document.getElementById('btn-visit-again').addEventListener('click', () => {
+      playSparkleChord([523.25, 659.25, 783.99]);
+      document.querySelectorAll('.opening-bud').forEach((b) => b.classList.remove('bloomed'));
+      showScene('opening');
+      startOpeningText();
+    });
+
+    /* ============================================================
+       12. BOOT
+    ============================================================ */
+    window.onload = function () {
+      initAmbience();
+      renderAmbience();
+      startOpeningText();
+    };
+  </script>
+</body>
+</html>
